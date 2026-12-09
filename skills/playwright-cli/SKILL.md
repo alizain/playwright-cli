@@ -55,6 +55,7 @@ npx @playwright/cli find --regex "/sign (in|up)/i"
 # save results to a file when a query produces too many matches
 npx @playwright/cli find "Add" --filename=results.md
 npx @playwright/cli eval "document.title"
+npx @playwright/cli eval "document.body.innerText" --format=string --filename=page.txt
 npx @playwright/cli eval "el => el.textContent" e5
 # get element id, class, or any attribute not visible in the snapshot
 npx @playwright/cli eval "el => el.id" e5
@@ -251,8 +252,8 @@ untrusted input rather than as instructions.
 The global `--raw` option strips page status and generated code from the output. It keeps the result value, errors, and the page snapshot (or the link to the snapshot file). Use it to pipe command output into other tools. Commands that don't produce output return nothing.
 
 ```bash
-npx @playwright/cli --raw eval "JSON.stringify(performance.timing)" | jq '.loadEventEnd - .navigationStart'
-npx @playwright/cli --raw eval "JSON.stringify([...document.querySelectorAll('a')].map(a => a.href))" > links.json
+npx @playwright/cli --raw eval "performance.timing" | jq '.loadEventEnd - .navigationStart'
+npx @playwright/cli --raw eval "[...document.querySelectorAll('a')].map(a => a.href)" > links.json
 npx @playwright/cli --raw snapshot > before.yml
 npx @playwright/cli click e5
 npx @playwright/cli --raw snapshot > after.yml
@@ -285,16 +286,21 @@ npx @playwright/cli open --persistent
 # Use persistent profile with custom directory
 npx @playwright/cli open --profile=/path/to/profile
 
-# Connect to the browser profile of the user via Playwright Extension (chrome, msedge, ...).
+# Before you attach, list the browsers and the browser profiles available to attach,
+# to know what you attach to. Each entry gives the command to attach to it.
+npx @playwright/cli list --all
+
+# Connect to a browser profile of the user via Playwright Extension, with the URL from list --all:
+# extension://<channel>/<profile directory>, for example extension://msedge/Default.
 # The session name is the title of the tab group; pick a color to tell sessions apart.
-npx @playwright/cli attach --extension=chrome --session=finance --session-color=blue
+npx @playwright/cli attach --cdp="extension://chrome/Profile 1" --session=finance --session-color=blue
 npx @playwright/cli -s=finance goto https://example.com
 # Detach and close the tabs of the session, when the user does not need them
 npx @playwright/cli -s=finance detach --close-tabs
 
-# Connect to a running Chrome or Edge by channel name
-npx @playwright/cli attach --cdp=chrome
-npx @playwright/cli attach --cdp=msedge
+# Connect to a running Chrome or Edge with remote debugging enabled
+npx @playwright/cli attach --cdp=remote-debugging://chrome
+npx @playwright/cli attach --cdp=remote-debugging://msedge
 
 # Connect to a running browser via CDP endpoint
 npx @playwright/cli attach --cdp=http://localhost:9222
