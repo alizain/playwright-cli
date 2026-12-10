@@ -14,16 +14,38 @@ npx @playwright/cli route "**/api/users" --body='[{"id":1,"name":"Alice"}]' --co
 # Mock with custom headers
 npx @playwright/cli route "**/api/data" --body='{"ok":true}' --header="X-Custom: value"
 
+# Mock with a body from a file, the content type follows the file extension
+npx @playwright/cli route "**/api/users" --body-file=users.json
+
 # Remove headers from requests
 npx @playwright/cli route "**/*" --remove-header=cookie,authorization
 
-# List active routes
+# Abort requests, optionally with an error code
+npx @playwright/cli route "**/analytics/**" --abort
+npx @playwright/cli route "**/api/slow" --abort=timedout
+
+# Handle only one resource type, other requests continue as usual
+npx @playwright/cli route "**/api/**" --resource-type=fetch --status=500
+
+# Add the Access-Control-Allow-Origin header to a mocked or a real response
+npx @playwright/cli route "https://api.example.com/**" --allow-origin="*"
+
+# Take the response from a different URL
+npx @playwright/cli route "https://cdn.example.com/app.js" --upstream=http://localhost:3000/app.js
+
+# List active routes with their hit counts and last errors
 npx @playwright/cli route-list
 
 # Remove a route or all routes
 npx @playwright/cli unroute "**/*.jpg"
 npx @playwright/cli unroute
 ```
+
+Abort error codes: `failed` (default), `aborted`, `accessdenied`, `addressunreachable`, `blockedbyclient`, `blockedbyresponse`, `connectionaborted`, `connectionclosed`, `connectionfailed`, `connectionrefused`, `connectionreset`, `internetdisconnected`, `namenotresolved`, `timedout`.
+
+Resource types: `document`, `stylesheet`, `image`, `media`, `font`, `script`, `texttrack`, `xhr`, `fetch`, `eventsource`, `manifest`, `beacon`, `ping`, `cspreport`, `other`.
+
+`--abort`, `--body`, `--body-file` and `--upstream` are mutually exclusive.
 
 ## URL Patterns
 
@@ -64,15 +86,6 @@ npx @playwright/cli run-code "async page => {
     await route.fulfill({ response, json });
   });
 }"
-```
-
-### Simulate Network Failures
-
-```bash
-npx @playwright/cli run-code "async page => {
-  await page.route('**/api/offline', route => route.abort('internetdisconnected'));
-}"
-# Options: connectionrefused, timedout, connectionreset, internetdisconnected
 ```
 
 ### Delayed Response
